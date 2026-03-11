@@ -123,7 +123,7 @@ public class ConfigBase<V> {
                 String acceptString = String.join(", ", accepted);
                 String valString = String.join(", ", val);
                 String text = "# " + comment + "\n" + (acceptString.isEmpty() ? "" : "# Accepted values: " + acceptString + "\n") + "# Default: " + valString + "\n" + key + "=";
-                if (properties.containsKey(key) && (accepted.length == 0 || Set.of(accepted).containsAll(Set.of(properties.getProperty(key).replace(" ","").split(","))))){
+                if (properties.containsKey(key) && (accepted.length == 0 || Set.of(accepted).containsAll(new HashSet<>(Arrays.asList(properties.getProperty(key).replace(" ","").split(",")))))){
                     valString = properties.getProperty(key);
                     val = valString.replace(" ","").split(",");
                     config.set(val);

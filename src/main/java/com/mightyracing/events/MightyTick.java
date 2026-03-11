@@ -25,6 +25,7 @@ public class MightyTick implements ServerTickEvents.EndTick{
     public static final int PRACTICE = 1;
     public static final int QUALI = 2;
     public static final int RACING = 3;
+    public static final int RALLY = 4;
 
     public static final int QSTARTING = 0;
     public static final int QDURING = 1;
@@ -34,7 +35,7 @@ public class MightyTick implements ServerTickEvents.EndTick{
     public void onEndTick(MinecraftServer server) {
         MightySelection.checkExpire();
         switch (MightyRacingCommand.racingstatus) {
-            case PRACTICE -> {
+            case PRACTICE, RALLY -> {
                 sendActionTime();
             }
             case QUALI -> {
@@ -86,7 +87,7 @@ public class MightyTick implements ServerTickEvents.EndTick{
                 dur = MightyRacingCommand.CGRAY + "  |  " + col + percent + "%";
             }
             String actionbar = currenttime + " " + mightyplayer.interval + dur;
-            mightyplayer.player.sendMessageToClient(Text.literal(actionbar), true);
+            mightyplayer.player.sendMessage(Text.literal(actionbar), true);
         }
     }
     private static void durability(){

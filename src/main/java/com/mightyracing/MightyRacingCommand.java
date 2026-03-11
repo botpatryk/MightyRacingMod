@@ -36,6 +36,7 @@ public class MightyRacingCommand {
     public static final int PRACTICE = 1;
     public static final int QUALI = 2;
     public static final int RACING = 3;
+    public static final int RALLY = 4;
     //QUALI STAGE
     public static final int QSTARTING = 0;
     public static final int QDURING = 1;
@@ -118,6 +119,11 @@ public class MightyRacingCommand {
                                 .then(CommandManager.literal("practice")
                                         .then(CommandManager.argument("track", StringArgumentType.string())
                                                 .executes(context -> racestatus(context.getSource(), PRACTICE, context))
+                                        )
+                                )
+                                .then(CommandManager.literal("rally")
+                                        .then(CommandManager.argument("track", StringArgumentType.string())
+                                                .executes(context -> racestatus(context.getSource(), RALLY, context))
                                         )
                                 )
                                 .then(CommandManager.literal("quali")
@@ -238,6 +244,23 @@ public class MightyRacingCommand {
                 if (racingstatus == RACING && (racestage == RDURING || racestage == RENDING)){
                     raceboardPutSort(source.getServer().getScoreboard(), name, mightyplayer.namecolor);
                 }
+                if (racingstatus == RALLY) {
+                    MightyTime splitTime;
+                    // Jeśli to pierwszy sektor (number=1), to czas od startu (number-1 index = 0)
+                    // Jeśli kolejny, to czas obecny minus czas poprzedniego sektora
+                    if (number == 1) {
+                        splitTime = mightyplayer.currenttimes.get(0);
+                    } else {
+                        MightyTime currentTotal = mightyplayer.currenttimes.get(number - 1);
+                        MightyTime prevTotal = mightyplayer.currenttimes.get(number - 2);
+                        if (currentTotal != null && prevTotal != null) {
+                            splitTime = new MightyTime(currentTotal.getMs() - prevTotal.getMs());
+                        } else {
+                            splitTime = new MightyTime(0);
+                        }
+                    }
+                    player.sendMessageToClient(Text.literal(String.format(info_time_sector, number, CGREEN + CBOLD + splitTime.getString())), false);
+                }
             }
             calls+=1;
         }
@@ -292,7 +315,38 @@ public class MightyRacingCommand {
                             player.sendMessageToClient(Text.literal(String.format(info_time_bad,CRED + CBOLD + mightydelta.getString())),false);
                         }
                     }
-                    mightyplayer.starttime = now;
+                    if (start == null) {
+                        mightyplayer.starttime = now;
+                    } else {
+                        mightyplayer.starttime = null;
+                    }
+                }
+                case RALLY -> {
+                    if (start != null) {
+                        // Obliczanie czasu ostatniego sektora (od przedostatniego do mety)
+                        MightyTime splitTime;
+                        if (!mightyplayer.currenttimes.isEmpty() && mightyplayer.currenttimes.size() > 1) {
+                             // Ostatni zapisany czas przed metą
+                            MightyTime prevTotal = mightyplayer.currenttimes.get(1); // To jest index 1, ale currenttimes insertuje na 0 w lap().
+                            // W lap() robimy mightyplayer.currenttimes.add(0, mightydelta); więc index 0 to CAŁKOWITY czas.
+                            // Index 1 to czas z ostatniego sektora (sektora przed metą).
+                            splitTime = new MightyTime(mightydelta.getMs() - prevTotal.getMs());
+                        } else {
+                            // Jeśli nie ma sektorów po drodze, to split jest równy całkowitemu czasowi
+                            splitTime = mightydelta;
+                        }
+                        // Wypisz czas ostatniego odcinka
+                        player.sendMessageToClient(Text.literal(String.format(info_time_sector, "Finish", CGREEN + CBOLD + splitTime.getString())), false);
+
+                        if (fast) {
+                            trackBestSet(track, name, mightyplayer.currenttimes);
+                            player.sendMessageToClient(Text.literal(String.format(info_time_personal,CGREEN + CBOLD + mightydelta.getString())),false);
+                            raceboardPutSort(scoreboard, name, CWHITE);
+                        } else {
+                            player.sendMessageToClient(Text.literal(String.format(info_time_bad,CRED + CBOLD + mightydelta.getString())),false);
+                        }
+                    }
+                    mightyplayer.starttime = null;
                 }
                 case QUALI -> {
                     switch (qualistage){
@@ -306,7 +360,11 @@ public class MightyRacingCommand {
                                     player.sendMessageToClient(Text.literal(String.format(info_time_bad,CRED + CBOLD + mightydelta.getString())),false);
                                 }
                             }
-                            mightyplayer.starttime = now;
+                            if (start == null) {
+                                mightyplayer.starttime = now;
+                            } else {
+                                mightyplayer.starttime = null;
+                            }
                         }
                         case QENDING -> {
                             if (start != null) {
@@ -434,7 +492,7 @@ public class MightyRacingCommand {
                 scoreboard = source.getServer().getScoreboard();
             }
             switch (racingstatus) {
-                case PRACTICE -> {
+                case PRACTICE, RALLY -> {
                     if (mightyplayer.sector == 0) {
                         continue;
                     }
@@ -560,6 +618,11 @@ public class MightyRacingCommand {
                     raceboardPutSort(scoreboard, name, CWHITE);
                     text += "\n" + String.format(info_racestatus_now,shortcut_practice) + "\n" + String.format(info_racestatus_track,track);
                 }
+                case RALLY -> {
+                    trackBestLoad(track, name);
+                    raceboardPutSort(scoreboard, name, CWHITE);
+                    text += "\n" + String.format(info_racestatus_now,shortcut_rally) + "\n" + String.format(info_racestatus_track,track);
+                }
                 case QUALI -> {
                     raceboardPutSort(scoreboard, name, CWHITE);
                     text += "\n" + String.format(info_racestatus_now,shortcut_quali) + "\n" + String.format(info_racestatus_duration,qualitime);
@@ -633,6 +696,22 @@ public class MightyRacingCommand {
                 }
                 raceboardDisplay(scoreboard,shortcut_practice);
                 String text = String.format(info_racestatus_switch, shortcut_practice) + "\n" + String.format(info_racestatus_track, trackname);
+                source.sendFeedback(() -> Text.literal(text), false);
+                broadcastToDrivers(source.getServer(),Text.literal(text),source.getPlayer());
+            }
+            case RALLY -> {
+                if (trackname_blacklist.contains(trackname)){
+                    source.sendError(Text.literal(error_illegal_trackname));
+                    return 0;
+                }
+                track = trackname;
+                trackBestLoadAll(trackname);
+                for (Map.Entry<String, MightyPlayer> listentry : MightyPlayer.list.entrySet()){
+                    String name = listentry.getKey();
+                    raceboardPutSort(scoreboard, name, CWHITE);
+                }
+                raceboardDisplay(scoreboard,shortcut_rally);
+                String text = String.format(info_racestatus_switch, shortcut_rally) + "\n" + String.format(info_racestatus_track, trackname);
                 source.sendFeedback(() -> Text.literal(text), false);
                 broadcastToDrivers(source.getServer(),Text.literal(text),source.getPlayer());
             }
@@ -720,7 +799,7 @@ public class MightyRacingCommand {
         for (ServerPlayerEntity player : targets) {
             String name = player.getGameProfile().getName();
             trackBestReset(trackname, player);
-            if (racingstatus == PRACTICE && MightyPlayer.list.containsKey(name)) {
+            if ((racingstatus == PRACTICE || racingstatus == RALLY) && MightyPlayer.list.containsKey(name)) {
                 MightyPlayer.list.get(name).besttimes.clear();
                 Scoreboard scoreboard = source.getServer().getScoreboard();
                 raceboardRemoveSort(scoreboard, name);

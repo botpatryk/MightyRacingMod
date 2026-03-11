@@ -12,7 +12,7 @@ public class WorldLoad implements ServerLifecycleEvents.ServerStarted{
     public void onServerStarted(MinecraftServer server) {
         if (MightyRacingCommand.racingstatus == OFFLINE) {
             Scoreboard scoreboard = server.getScoreboard();
-            ScoreboardObjective raceboard = scoreboard.getNullableObjective("MRM_raceboard");
+            ScoreboardObjective raceboard = scoreboard.getObjective("MRM_raceboard");
             if (raceboard != null) {
                 scoreboard.removeObjective(raceboard);
             }

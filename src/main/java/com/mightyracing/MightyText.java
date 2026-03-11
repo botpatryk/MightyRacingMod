@@ -7,6 +7,7 @@ public class MightyText {
     public static String shortcut_offline = "§c§lOFFLINE";
     public static String shortcut_practice = "§e§lFREE PRACTICE";
     public static String shortcut_quali = "§2§lQUALIFICATION";
+    public static String shortcut_rally = "§6§lRALLY";
     public static String shortcut_racing = "§4§lGRAND PRIX";
     public static String shortcut_driver = "§lDRIVER";
     public static String shortcut_normal = "§lNORMAL";
@@ -22,6 +23,7 @@ public class MightyText {
     public static String info_status_switch = "Your status switched to %s§r.";
     public static String info_time_personal = "Your new best time is: %s§r.";
     public static String info_time_bad = "Your time is: %s§r.";
+    public static String info_time_sector = "Sector %s: %s§r";
     public static String info_time_fastest = "New fastest lap: %s§r.";
     public static String info_time_reset = "Your time on track %s§r has been reset.";
     public static String info_stats_reset = "Your stats has been reset.";
