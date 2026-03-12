@@ -6,9 +6,8 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtFloat;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.scoreboard.Scoreboard;
-import net.minecraft.scoreboard.ScoreboardCriterion;
 import net.minecraft.scoreboard.ScoreboardObjective;
-import net.minecraft.scoreboard.ScoreboardPlayerScore;
+import net.minecraft.scoreboard.ScoreHolder;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 
@@ -16,26 +15,25 @@ public class MightyDifferences {
     private static final int SIDEBAR_SLOT = 1;
     public static void setRaceboardSidebar(Scoreboard scoreboard){
         ScoreboardObjective raceboard = scoreboard.getNullableObjective("MRM_raceboard");
-        scoreboard.setObjectiveSlot(SIDEBAR_SLOT,raceboard);
+        scoreboard.setObjectiveSlot(net.minecraft.scoreboard.ScoreboardDisplaySlot.SIDEBAR, raceboard);
     }
     public static void resetSlotSidebar(Scoreboard scoreboard){
-        scoreboard.setObjectiveSlot(SIDEBAR_SLOT,null);
+        scoreboard.setObjectiveSlot(net.minecraft.scoreboard.ScoreboardDisplaySlot.SIDEBAR, null);
     }
     public static void addObjectiveRaceboard(Scoreboard scoreboard){
-        scoreboard.addObjective("MRM_raceboard", ScoreboardCriterion.DUMMY, Text.literal("MRM_raceboard"), ScoreboardCriterion.RenderType.INTEGER);
+        scoreboard.addObjective("MRM_raceboard", net.minecraft.scoreboard.ScoreboardCriterion.DUMMY, Text.literal("MRM_raceboard"), net.minecraft.scoreboard.ScoreboardCriterion.RenderType.INTEGER, true, null);
     }
     public static void raceboardResetPlayer(String raceboardname, Scoreboard scoreboard){
         ScoreboardObjective raceboard = scoreboard.getNullableObjective("MRM_raceboard");
-        scoreboard.resetPlayerScore(raceboardname,raceboard);
+        scoreboard.removeScore(ScoreHolder.fromName(raceboardname), raceboard);
     }
     public static int raceboardGetPlayer(String raceboardname, Scoreboard scoreboard){
         ScoreboardObjective raceboard = scoreboard.getNullableObjective("MRM_raceboard");
-        return scoreboard.getPlayerScore(raceboardname,raceboard).getScore();
+        return scoreboard.getOrCreateScore(ScoreHolder.fromName(raceboardname), raceboard).getScore();
     }
     public static void raceboardSetPlayer(String raceboardname, Scoreboard scoreboard, int score){
         ScoreboardObjective raceboard = scoreboard.getNullableObjective("MRM_raceboard");
-        ScoreboardPlayerScore raceboardentry = scoreboard.getPlayerScore(raceboardname,raceboard);
-        raceboardentry.setScore(score);
+        scoreboard.getOrCreateScore(ScoreHolder.fromName(raceboardname), raceboard).setScore(score);
     }
     public static Entity getEntity(ServerWorld world, double xPos, double yPos, double zPos, float scalex, float scaley, float rotationV, float rotationH, int color){
         NbtCompound nbt = new NbtCompound();
@@ -51,7 +49,7 @@ public class MightyDifferences {
         nbt.putInt("background", color);
         nbt.putBoolean("see_through", true);
         nbt.putString("text","{\"text\":\"\u00A0\"}");
-        return EntityType.loadEntityWithPassengers(nbt, world, lentity -> {
+        return EntityType.loadEntityWithPassengers(nbt, world, net.minecraft.entity.SpawnReason.COMMAND, lentity -> {
             lentity.refreshPositionAfterTeleport(xPos, yPos, zPos);
             return lentity;
         });
